@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9f2d20">
+<title>Квиз — Slidev Portal</title>
+<style>
+  :root {
+    --terracotta: #9f2d20;
+    --terracotta-dark: #7d2118;
+    --graphite: #181818;
+    --paper: #fbf9f7;
+    --gray: #a8adb4;
+    --muted: #5f6064;
+    --turquoise: #93cfbd;
+    --line: #e8e9eb;
+    --ok: #2f6b5b;
+    --ok-bg: #e3f2ed;
+    --bad: #9f2d20;
+    --bad-bg: #fbecec;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--graphite);
+    font-family: 'Open Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .topbar {
+    background: linear-gradient(128deg, #181818 0 70%, #242122 70% 100%);
+    color: #fff;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topbar .brand { font-weight: 800; letter-spacing: -0.01em; }
+  .topbar .brand span { color: var(--turquoise); }
+  .topbar .spacer { flex: 1; }
+  .topbar .link { color: #e8dedb; background: none; border: 0; font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 16px 48px; }
+  h1 { font-size: 1.5rem; line-height: 1.15; margin: 6px 0 4px; letter-spacing: -0.01em; }
+  .kicker { color: var(--terracotta); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+  .sub { color: var(--muted); font-size: 0.86rem; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 14px;
+    box-shadow: 0 6px 24px rgb(24 24 24 / 5%);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.08rem; }
+  label { display: block; font-size: 0.82rem; font-weight: 700; margin: 12px 0 5px; }
+  input[type=text], input[type=search] {
+    width: 100%;
+    padding: 12px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 16px;
+    background: #fff;
+  }
+  input:focus { outline: 2px solid var(--turquoise); border-color: var(--terracotta); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 46px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--terracotta);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--terracotta-dark); }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn.secondary { background: #eef1f4; color: var(--graphite); }
+  .btn.secondary:hover { background: #e2e7ec; }
+  .btn.full { width: 100%; margin-top: 16px; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gray); flex: 0 0 9px; }
+  .dot.live { background: #2f8f6b; box-shadow: 0 0 0 4px rgb(47 143 107 / 15%); }
+  .dot.wait { background: #d69a2b; }
+  .msg { padding: 11px 13px; border-radius: 10px; font-size: 0.88rem; margin-top: 12px; }
+  .msg.err { background: var(--bad-bg); color: #63110f; }
+  .msg.ok { background: var(--ok-bg); color: #143d32; }
+  .msg.info { background: #f3f4f6; color: #374151; }
+  .question-text { font-size: 1.12rem; font-weight: 700; margin: 4px 0 14px; }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    margin-bottom: 9px;
+    cursor: pointer;
+    user-select: none;
+    background: #fff;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .option:last-of-type { margin-bottom: 0; }
+  .option:hover { border-color: var(--terracotta); }
+  .option.selected { border-color: var(--terracotta); background: #fdf5f3; }
+  .option input { margin: 3px 0 0; accent-color: var(--terracotta); width: 18px; height: 18px; flex: 0 0 18px; }
+  .option .letter {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #f3e4e0;
+    color: var(--terracotta);
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+  .option .label { flex: 1; }
+  .option.locked { cursor: default; opacity: 0.85; }
+  .progress { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .pill { padding: 3px 9px; border-radius: 999px; background: #f3e4e0; color: var(--terracotta); font-size: 0.72rem; font-weight: 800; }
+  .timer { padding: 2px 9px; border-radius: 999px; background: #fde7e5; color: var(--terracotta); font-size: 0.76rem; font-weight: 800; }
+  .timer:empty { display: none; }
+  .answered-badge { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); background: var(--ok-bg); padding: 8px 12px; border-radius: 10px; font-size: 0.88rem; font-weight: 700; margin-top: 12px; }
+  .distribution { margin-top: 16px; }
+  .dist-title { margin-bottom: 9px; color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+  .drow { padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px; background: #fff; margin-bottom: 7px; }
+  .drow.mine { border-color: var(--terracotta); background: #fdf5f3; }
+  .dtop { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.9rem; }
+  .dletter { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; flex: 0 0 1.35rem; border-radius: 50%; background: #f3e4e0; color: var(--terracotta); font-size: 0.7rem; font-weight: 800; }
+  .dtext { flex: 1; min-width: 0; }
+  .dnum { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+  .dtrack { height: 0.5rem; border-radius: 999px; background: #eef1f4; overflow: hidden; }
+  .dfill { height: 100%; border-radius: inherit; background: #a8adb4; transition: width 0.4s ease; }
+  .drow.mine .dfill { background: var(--terracotta); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 0.86rem; overflow-wrap: anywhere; }
+  .chip.mine { border-color: var(--terracotta); background: #fdf5f3; font-weight: 700; }
+  .chip b { color: var(--terracotta); margin-left: 4px; }
+  .answered-screen { display: flex; flex-direction: column; gap: 10px; min-height: calc(100vh - 120px); }
+  .answered-title { margin: 0; font-size: clamp(1.9rem, 8vw, 2.7rem); line-height: 1.05; letter-spacing: -0.01em; }
+  .answered-q { margin: 0; font-weight: 600; }
+  .distribution.full { flex: 1 1 auto; margin-top: 6px; }
+  .distribution.full .dist-title { font-size: 0.8rem; margin-bottom: 11px; }
+  .distribution.full .drow { padding: 13px 15px; margin-bottom: 10px; border-radius: 13px; }
+  .distribution.full .dtop { font-size: 1.08rem; gap: 10px; margin-bottom: 9px; }
+  .distribution.full .dletter { width: 1.8rem; height: 1.8rem; flex: 0 0 1.8rem; font-size: 0.82rem; }
+  .distribution.full .dnum { font-size: 0.94rem; }
+  .distribution.full .dtrack { height: 0.9rem; }
+  .distribution.full .chip { font-size: 1rem; padding: 8px 12px; }
+  .answered-screen .btn.full { margin-top: auto; }
+  .summary-score { font-size: 2.4rem; font-weight: 800; color: var(--terracotta); line-height: 1; }
+  .summary-score small { font-size: 1rem; color: var(--muted); font-weight: 600; }
+  .review { margin-top: 14px; border-top: 1px solid var(--line); }
+  .review-item { padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .review-item:last-child { border-bottom: 0; }
+  .review-item .q { font-weight: 600; font-size: 0.9rem; }
+  .review-item .a { font-size: 0.84rem; color: var(--muted); margin-top: 3px; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); }
+  .tag.bad { background: var(--bad-bg); color: var(--bad); }
+  .tag.unknown { background: #eef1f4; color: #4b5563; }
+  .footer { margin-top: 22px; color: var(--gray); font-size: 0.74rem; text-align: center; }
+  .hidden { display: none !important; }
+  .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #cbd5e1; border-top-color: var(--terracotta); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">slidev<span>.portal</span></div>
+  <div class="spacer"></div>
+  <button class="link hidden" id="leaveBtn" type="button">Другой студент</button>
+</header>
+<main>
+  <div id="app">
+    <div class="card"><span class="spin"></span> Загрузка…</div>
+  </div>
+  <div class="footer">Slidev Portal · Интерактивные презентации</div>
+</main>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var deck = params.get('deck') || '';
+  var app = document.getElementById('app');
+  var leaveBtn = document.getElementById('leaveBtn');
+  var PROFILE_KEY = 'slidev.quiz.profile';
+  var SESSION_KEY = 'slidev.quiz.session.' + (deck || 'default');
+  var legacyKey = 'slidev.quiz.session';
+  var info = null;
+  var joined = null;       // { sessionId, token, st }
+  var lastState = null;
+  var signature = '';
+  var lastQuestionId = null;
+  var pollTimer = null;
+  var infoTimer = null;
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function loadJson(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+  function saveJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+  function jsonPost(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (data) { return { ok: r.ok, status: r.status, data: data }; }); });
+  }
+
+  function savedSession() {
+    var s = loadJson(SESSION_KEY);
+    if (s && s.token) return s;
+    var legacy = loadJson(legacyKey);
+    if (legacy && legacy.token && (!deck || legacy.deck === deck)) return legacy;
+    return null;
+  }
+
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(fetchState, 1500);
+    fetchState();
+  }
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function fetchState() {
+    if (!joined) return;
+    fetch('/api/quiz/state?session=' + encodeURIComponent(joined.sessionId) + '&token=' + encodeURIComponent(joined.token), { cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (data) { return { ok: r.ok, status: r.status, data: data }; }); })
+      .then(function (res) {
+        if (res.status === 404 || res.status === 403) {
+          clearSession();
+          showJoin('Сессия завершилась. Войдите заново.');
+          return;
+        }
+        if (!res.ok) return;
+        var st = res.data;
+        lastState = st;
+        if (st.question && st.question.id !== lastQuestionId) {
+          lastQuestionId = st.question.id;
+        }
+        updateParticipants(st.participants);
+        updateDistribution(st);
+        var sig = st.finished ? 'finished'
+          : (st.question ? 'q:' + st.question.id : 'waiting')
+            + '|' + (st.answered ? '1' : '0')
+            + '|' + (st.myAnswer == null ? '' : JSON.stringify(st.myAnswer));
+        if (sig !== signature) {
+          signature = sig;
+          renderState(st);
+        }
+      })
+      .catch(function () {});
+  }
+
+  function updateParticipants(count) {
+    var el = document.getElementById('participants');
+    if (el) el.textContent = count == null ? '' : String(count);
+  }
+
+  function distributionHtml(st) {
+    if (!st || !st.question || !st.answered || !st.results) return '';
+    var q = st.question;
+    var r = st.results;
+    var total = r.answered || 0;
+    var chosen = q.type === 'multi' ? (Array.isArray(st.myAnswer) ? st.myAnswer : []) : [st.myAnswer];
+    var html = '<div class="dist"><div class="dist-title">Как ответили другие · ' + esc(total) + ' из ' + esc(r.participants || 0) + '</div>';
+    if (q.type === 'text') {
+      var entries = Object.keys(r.textCounts || {}).map(function (k) { return { text: k, count: r.textCounts[k] }; })
+        .sort(function (a, b) { return b.count - a.count; }).slice(0, 10);
+      if (!entries.length) return '';
+      html += '<div class="chips">' + entries.map(function (e) {
+        var isMine = String(e.text) === String(st.myAnswer);
+        return '<span class="chip' + (isMine ? ' mine' : '') + '">' + esc(e.text) + ' <b>' + e.count + '</b></span>';
+      }).join('') + '</div>';
+    } else {
+      html += (q.options || []).map(function (o) {
+        var count = (r.optionCounts && r.optionCounts[o.label]) || 0;
+        var pct = total ? Math.round((count / total) * 100) : 0;
+        var isMine = chosen.map(String).indexOf(String(o.label)) !== -1;
+        return '<div class="drow' + (isMine ? ' mine' : '') + '"><div class="dtop"><span class="dletter">' + esc(o.label) + '</span><span class="dtext">' + esc(o.text) + '</span><span class="dnum">' + count + ' · ' + pct + '%</span></div><div class="dtrack"><div class="dfill" style="width:' + pct + '%"></div></div></div>';
+      }).join('');
+    }
+    return html + '</div>';
+  }
+
+  function updateDistribution(st) {
+    var el = document.getElementById('distribution');
+    if (!el) return;
+    if (!st || !st.answered) { el.innerHTML = ''; return; }
+    el.innerHTML = distributionHtml(st);
+  }
+
+  function clearSession() {
+    stopPolling();
+    joined = null;
+    lastState = null;
+    signature = '';
+    lastQuestionId = null;
+    try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(legacyKey); } catch (e) {}
+    leaveBtn.classList.add('hidden');
+  }
+
+  function renderState(st) {
+    if (st.finished) return renderFinished(st);
+    if (st.question) return renderQuestion(st);
+    return renderWaiting(st);
+  }
+
+  function renderWaiting(st) {
+    app.innerHTML = '<div class="card">' +
+      '<div class="kicker">' + esc(st.title || 'Квиз') + '</div>' +
+      '<h1>Ждём вопрос</h1>' +
+      '<p class="sub">Преподаватель скоро откроет следующий вопрос. Не закрывайте страницу.</p>' +
+      '<div class="status" style="margin-top:12px"><span class="dot wait"></span> Участников: <b id="participants">' + esc(st.participants || 0) + '</b> · вопросов: ' + esc(st.total || 0) + '</div>' +
+      '</div>';
+  }
+
+  function renderQuestion(st) {
+    if (st.answered) return renderAnswered(st);
+    var q = st.question;
+    var mine = st.myAnswer;
+    var optionsHtml = '';
+    if (q.type === 'text') {
+      optionsHtml = '<label>Ваш ответ</label><input id="answerText" type="text" autocomplete="off" placeholder="' + esc(q.hint || 'Введите ответ') + '" value="' + esc(mine == null ? '' : mine) + '">';
+    } else {
+      var chosen = q.type === 'multi' ? (Array.isArray(mine) ? mine : []) : [mine];
+      (q.options || []).forEach(function (o) {
+        var checked = chosen.map(String).indexOf(String(o.label)) !== -1;
+        var type = q.type === 'multi' ? 'checkbox' : 'radio';
+        optionsHtml += '<label class="option' + (checked ? ' selected' : '') + '">' +
+          '<input type="' + type + '" name="answer" value="' + esc(o.label) + '"' + (checked ? ' checked' : '') + '>' +
+          '<span class="letter">' + esc(o.label) + '</span>' +
+          '<span class="label">' + esc(o.text) + '</span>' +
+          '</label>';
+      });
+    }
+    var action = '<button class="btn full" id="submitAnswer" type="button">Отправить ответ</button>';
+    app.innerHTML = '<div class="card">' +
+      '<div class="progress"><span class="pill">Вопрос ' + esc(q.index) + ' из ' + esc(q.total) + '</span><span id="q-timer" class="timer"></span><span class="sub">Участников: <b id="participants">' + esc(st.participants || 0) + '</b></span></div>' +
+      '<div class="question-text">' + esc(q.text) + '</div>' +
+      (q.type === 'multi' ? '<p class="sub" style="margin-top:-6px">Можно выбрать несколько вариантов.</p>' : '') +
+      '<div id="options">' + optionsHtml + '</div>' +
+      '<div id="answerAction">' + action + '</div>' +
+      '<div id="error" class="msg err hidden"></div>' +
+      '</div>';
+    var submit = document.getElementById('submitAnswer');
+    if (submit) submit.addEventListener('click', submitAnswer);
+    Array.prototype.forEach.call(document.querySelectorAll('.option input'), function (input) {
+      input.addEventListener('change', function () {
+        var label = input.closest('.option');
+        if (!label) return;
+        if (q.type === 'multi') label.classList.toggle('selected', input.checked);
+        else {
+          Array.prototype.forEach.call(document.querySelectorAll('.option'), function (el) { el.classList.remove('selected'); });
+          label.classList.add('selected');
+        }
+      });
+    });
+  }
+
+  function renderAnswered(st) {
+    var q = st.question;
+    app.innerHTML = '<div class="answered-screen">' +
+      '<div class="progress"><span class="pill">Вопрос ' + esc(q.index) + ' из ' + esc(q.total) + '</span><span id="q-timer" class="timer"></span><span class="sub">Участников: <b id="participants">' + esc(st.participants || 0) + '</b></span></div>' +
+      '<div class="kicker">✓ Ответ принят</div>' +
+      '<h1 class="answered-title">Как ответили</h1>' +
+      '<p class="sub answered-q">' + esc(q.text) + '</p>' +
+      '<p class="sub">Ответ отправлен один раз — изменить его нельзя.</p>' +
+      '<div id="distribution" class="distribution full">' + distributionHtml(st) + '</div>' +
+      '</div>';
+    updateDistribution(st);
+  }
+
+  function submitAnswer() {
+    if (!lastState || !lastState.question) return;
+    if (lastState.endsAt && Date.parse(lastState.endsAt) <= Date.now()) {
+      return showError('Время вышло — вопрос уже закрыт.');
+    }
+    var q = lastState.question;
+    var value;
+    if (q.type === 'text') {
+      var input = document.getElementById('answerText');
+      value = input ? input.value.trim() : '';
+      if (!value) return showError('Введите ответ.');
+    } else if (q.type === 'multi') {
+      value = Array.prototype.map.call(document.querySelectorAll('.option input:checked'), function (el) { return el.value; });
+      if (!value.length) return showError('Выберите хотя бы один вариант.');
+    } else {
+      var picked = document.querySelector('.option input:checked');
+      if (!picked) return showError('Выберите вариант ответа.');
+      value = picked.value;
+    }
+    var btn = document.getElementById('submitAnswer');
+    if (btn) { btn.disabled = true; btn.textContent = 'Отправляем…'; }
+    hideError();
+    jsonPost('/api/quiz/answer', { session: joined.sessionId, token: joined.token, questionId: q.id, answer: value })
+      .then(function (res) {
+        if (res.ok) { signature = ''; fetchState(); return; }
+        showError(res.data && res.data.error ? res.data.error : 'Не удалось отправить ответ.');
+        if (btn) { btn.disabled = false; btn.textContent = 'Отправить ответ'; }
+      })
+      .catch(function () {
+        showError('Нет связи. Попробуйте ещё раз.');
+        if (btn) { btn.disabled = false; btn.textContent = 'Отправить ответ'; }
+      });
+  }
+
+  function showError(text) {
+    var el = document.getElementById('error');
+    if (el) { el.textContent = text; el.classList.remove('hidden'); }
+  }
+  function hideError() {
+    var el = document.getElementById('error');
+    if (el) el.classList.add('hidden');
+  }
+
+  function renderFinished(st) {
+    stopPolling();
+    var s = st.summary || { score: 0, known: 0, total: 0, items: [] };
+    var items = (s.items || []).map(function (item) {
+      var tag = item.answer == null || item.answer === ''
+        ? '<span class="tag unknown">нет ответа</span>'
+        : item.correct === true ? '<span class="tag ok">верно</span>'
+          : item.correct === false ? '<span class="tag bad">неверно</span>'
+            : '<span class="tag unknown">без проверки</span>';
+      var correct = item.correctValue == null ? '' : ' · правильный: ' + (Array.isArray(item.correctValue) ? item.correctValue.join(', ') : item.correctValue);
+      return '<div class="review-item"><div class="q">' + esc(item.text) + ' ' + tag + '</div>' +
+        '<div class="a">Ваш ответ: ' + esc(item.answer == null || item.answer === '' ? '—' : (Array.isArray(item.answer) ? item.answer.join(', ') : item.answer)) + correct + '</div></div>';
+    }).join('');
+    app.innerHTML = '<div class="card">' +
+      '<div class="kicker">Квиз завершён</div>' +
+      '<h1>' + esc(st.title || 'Квиз') + '</h1>' +
+      '<div class="summary-score">' + esc(s.score) + ' <small>из ' + esc(s.known || s.total) + '</small></div>' +
+      '<p class="sub">Отвечено вопросов: ' + esc(s.answered || 0) + ' из ' + esc(s.total || 0) + '. Правильные ответы показаны ниже.</p>' +
+      '<div class="review">' + (items || '<div class="sub">Ответов нет.</div>') + '</div>' +
+      '<button class="btn secondary full" id="againBtn" type="button">Войти в новый квиз</button>' +
+      '</div>';
+    var again = document.getElementById('againBtn');
+    if (again) again.addEventListener('click', function () { clearSession(); boot(); });
+  }
+
+  function showJoin(errorText) {
+    stopPolling();
+    info = info || {};
+    var profile = loadJson(PROFILE_KEY) || {};
+    var live = !!info.live;
+    var title = info.title || 'Квиз по прошлой лекции';
+    var body = '<div class="card">' +
+      '<div class="kicker">' + (live ? 'Квиз идёт' : 'Квиз ещё не запущен') + '</div>' +
+      '<h1>' + esc(title) + '</h1>' +
+      '<p class="sub">' + (live ? 'Введите номер студенческого, ФИО и группу, чтобы отвечать с телефона.' : 'Преподаватель ещё не запустил квиз. Страница обновится автоматически.') + '</p>' +
+      '<div class="status" style="margin-top:10px"><span class="dot ' + (live ? 'live' : 'wait') + '"></span>' + (live ? 'Участников: ' + esc(info.participants || 0) : 'Ожидание запуска') + '</div>' +
+      (errorText ? '<div class="msg err">' + esc(errorText) + '</div>' : '') +
+      '<form id="joinForm">' +
+      '<label for="st">Номер студенческого</label>' +
+      '<input id="st" name="st" type="text" inputmode="text" autocomplete="off" placeholder="st123456" value="' + esc(profile.st || '') + '"' + (live ? '' : ' disabled') + '>' +
+      '<label for="name">ФИО</label>' +
+      '<input id="name" name="name" type="text" autocomplete="name" placeholder="Иванов Иван" value="' + esc(profile.name || '') + '"' + (live ? '' : ' disabled') + '>' +
+      '<label for="group">Группа</label>' +
+      '<input id="group" name="group" type="text" autocomplete="off" placeholder="Например, 21.Б01" value="' + esc(profile.group || '') + '"' + (live ? '' : ' disabled') + '>' +
+      '<button class="btn full" type="submit"' + (live ? '' : ' disabled') + '>Войти в квиз</button>' +
+      '</form>' +
+      '<div id="error" class="msg err hidden"></div>' +
+      '</div>';
+    app.innerHTML = body;
+    var form = document.getElementById('joinForm');
+    if (form) form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!info || !info.live) return;
+      join();
+    });
+  }
+
+  function join() {
+    var st = (document.getElementById('st') || {}).value || '';
+    var name = (document.getElementById('name') || {}).value || '';
+    var group = (document.getElementById('group') || {}).value || '';
+    var btn = document.querySelector('#joinForm button');
+    if (btn) { btn.disabled = true; btn.textContent = 'Входим…'; }
+    hideError();
+    jsonPost('/api/quiz/join', { deck: deck, sessionId: info && info.sessionId, st: st, name: name, group: group })
+      .then(function (res) {
+        if (!res.ok) {
+          showError(res.data && res.data.error ? res.data.error : 'Не удалось войти.');
+          if (btn) { btn.disabled = false; btn.textContent = 'Войти в квиз'; }
+          return;
+        }
+        saveJson(PROFILE_KEY, { st: res.data.st, name: name.trim(), group: group.trim() });
+        joined = { sessionId: res.data.sessionId, token: res.data.token, st: res.data.st, deck: deck };
+        saveJson(SESSION_KEY, joined);
+        leaveBtn.classList.remove('hidden');
+        signature = '';
+        lastQuestionId = null;
+        startPolling();
+      })
+      .catch(function () {
+        showError('Нет связи. Попробуйте ещё раз.');
+        if (btn) { btn.disabled = false; btn.textContent = 'Войти в квиз'; }
+      });
+  }
+
+  function loadInfo() {
+    return fetch('/api/quiz/info' + (deck ? '?deck=' + encodeURIComponent(deck) : ''), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) { info = data; return data; })
+      .catch(function () { info = { live: false }; return info; });
+  }
+
+  function boot() {
+    leaveBtn.classList.add('hidden');
+    var saved = savedSession();
+    if (saved) {
+      joined = { sessionId: saved.sessionId, token: saved.token, st: saved.st, deck: saved.deck || deck };
+      leaveBtn.classList.remove('hidden');
+      startPolling();
+      return;
+    }
+    loadInfo().then(function () {
+      boot._infoSig = (info && info.live ? 'live' : 'off') + '|' + (info && info.sessionId || '');
+      showJoin();
+      if (infoTimer) clearInterval(infoTimer);
+      infoTimer = setInterval(function () {
+        if (joined) return;
+        loadInfo().then(function () {
+          var sig = (info && info.live ? 'live' : 'off') + '|' + (info && info.sessionId || '');
+          if (app.querySelector('#joinForm') && sig !== boot._infoSig) {
+            boot._infoSig = sig;
+            showJoin();
+          }
+        });
+      }, 3000);
+    });
+  }
+
+  leaveBtn.addEventListener('click', function () {
+    if (!confirm('Выйти и войти под другим студентом?')) return;
+    clearSession();
+    boot();
+  });
+
+  setInterval(function () {
+    var el = document.getElementById('q-timer');
+    if (!el) return;
+    var endsAt = lastState && lastState.endsAt;
+    if (!endsAt) { el.textContent = ''; return; }
+    var ms = Date.parse(endsAt) - Date.now();
+    if (ms <= 0) {
+      el.textContent = 'время вышло';
+      var btn = document.getElementById('submitAnswer');
+      if (btn) btn.disabled = true;
+      return;
+    }
+    var s = Math.round(ms / 1000);
+    el.textContent = '⏱ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
+
+  boot();
+})();
+</script>
+</body>
+</html>
